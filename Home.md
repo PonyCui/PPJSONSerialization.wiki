@@ -2,7 +2,7 @@
 ## 介绍
 PPJSONSerialization 是使用Swift语言编写的JSON解析Helper类，它可以帮助你将JSON数据转换成Swift实体类。
 
-感谢 SwiftyJSON (https://github.com/SwiftyJSON/SwiftyJSON)为我们开源了一个相当易用的JSON库。
+感谢 SwiftyJSON (https://github.com/SwiftyJSON/SwiftyJSON) 为我们开源了一个相当易用的JSON库。
 
 使用 SwiftyJSON 的方法就像下面这样。
 
