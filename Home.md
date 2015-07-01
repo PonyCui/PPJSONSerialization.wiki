@@ -85,6 +85,25 @@ func testDictionaryContainsJSON() {
 }
 ```
 
+改写mapping()方法，返回自己的map数据，这样你就可以将JSON的字段映射到Class里面的自定义字段了。
+
+```swift
+// Define a Map Struct and override mapping() return, you can map the JSON key to Custom Property key
+class MapStruct: PPJSONSerialization {
+    override func mapping() -> [String : String] {
+        return ["mapStr": "simpleStr"]
+    }
+    
+    var simpleStr = ""
+}
+func testMapping() {
+  let simpleJSON = "\"mapStr\": \"String Value\""
+  if let simpleObject = MapStruct(JSONString: simpleJSON) {
+    XCTAssert(simpleObject.simpleStr == "String Value", "Pass")
+  }
+}
+```
+
 PPJSONSerialization 仍然在开发中，欢迎fork和pull request。
 
 ## 要求
