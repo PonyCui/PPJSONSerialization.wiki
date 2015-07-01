@@ -104,6 +104,18 @@ func testMapping() {
 }
 ```
 
+PPJSONSerialization 支持将Class序列化成JSON，例子如下。
+```swift
+let simpleObject = SimpleStruct()
+simpleObject.simpleStr = "String Value"
+simpleObject.simpleBool = true
+simpleObject.simpleInt = 1024
+simpleObject.simpleDouble = 1024.01
+simpleObject.simpleArray = [1, 0, 2, 4]
+let JSONString = simpleObject.JSONString()
+let JSONData = simpleObject.JSONData()
+```
+
 PPJSONSerialization 仍然在开发中，欢迎fork和pull request。
 
 ## 要求
