@@ -40,3 +40,9 @@ if let simpleObject = SimpleStruct(JSONString: simpleJSON) {
 ```
 
 ### PPJSONSerialization 的实现原理
+
+PPJSONSerialization 其实是对 NSJSONSerialization 解释后的数据进行非常轻度的格式化
+
+1. 首先拿到用户的数据（String 或 NSData），使用NSJSONSerialization得到NSDictionary或者NSArray的对象（看来Swift也不是一时半刻能脱离Cocoa框架）。如果解释失败，会在init?中返回nil，或者在updateWithJSONString/updateWithJSONData中返回false，开发者只需要使用 if let 或者 if 判断一下就可以了。
+2. 在取得NSArray或者NSDictionary对象后，遍历他们，JSON只可能存在四种有效类型（String/Int/Array/Dictionary），如果取得的是String或者Int，那么进行下一步。
+3. 如果是String或者Int，就可以更新Struct中对应的property了，但是，Swift并没有提供黑魔法给我们。这里，需要借助NSObject中的KVC，具体的用法看代码就可以了。
