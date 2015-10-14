@@ -96,7 +96,7 @@ class Artist: PPJSONSerialization {
 }
 ```
 
-使用方面就像之前一样，请注意，这里我故意添加了三个非法类型，但是 PPJSONSerialization 会转换它。
+使用方法就像之前一样，请注意，这里我故意添加了三个非法类型，但是 PPJSONSerialization 会转换它。
 
 ```swift
 let mockString = "{\"friends\": [\"Jack\", \"Leros\", \"Max\", \"LGY\", 1, 2, 3]}"
