@@ -1,133 +1,287 @@
 # PPJSONSerialization
+
 ## 介绍
-PPJSONSerialization 是使用Swift语言编写的JSON解析Helper类，它可以帮助你将JSON数据转换成Swift实体类。
 
-感谢 SwiftyJSON (https://github.com/SwiftyJSON/SwiftyJSON) 为我们开源了一个相当易用的JSON库。
+这是一个可以可以让你事半功倍的工具，他可以将所有JSON操作都集成在一起。
 
-使用 SwiftyJSON 的方法就像下面这样。
+我们都知道，JSON结果总是（或是有时）会导致应用崩溃，这是因为我们无从获知从服务器获取的JSON数据是否完全正确。 现在，Swift 带给了我们强类型以及类型安全。 So... 为什么我们仍然坚持使用Objective-C和其它JSON库呢？
+
+## 指引
+
+### 开始
+
+* 添加 ```PPJSONSerialization.swift``` 到你的工程 (我并不打算发布到CocoaPods，这只是一个文件而已。)
+
+* 创建你的自定义类并继承 ```PPJSONSerialization```
 
 ```swift
-let json = JSON(data: dataFromNetworking)
-if let userName = json[0]["user"]["name"].string{
-  //Now you got your value
+class Artist: PPJSONSerialization {
+  var name: String?
+  var height: Double = 0.0
 }
 ```
 
-我的个人看法是，既然苹果给予了我们一个强类型的语言，我们为什么不去好好利用呢？
-
-所以，当你使用 PPJSONSerialization 的时候，代码会是这样子的。
+* 从网络获取数据并使用你刚才创建的类生成一个实例
 
 ```swift
-// 定义一个类 ```SimpleStruct```；
-// 所有的属性都必须给定一个默认值并且指明类型。
-class SimpleStruct: PPJSONSerialization {
-    var simpleStr = ""
-    var simpleInt = 0
-    var simpleBool = false
-    var simpleDouble = 0.0
-    var simpleArray = [0]
-}
+let mockString = "{\"name\": \"Pony Cui\", \"height\": 164.0}"
+let artistData = Artist(JSONString: mockString)
+```
 
-let simpleJSON = "{\"simpleStr\":\"String Value\", \"simpleInt\":1024, \"simpleBool\": true, \"simpleDouble\": 1024.00, \"simpleArray\": [1,0,2,4]}"
-if let simpleObject = SimpleStruct(JSONString: simpleJSON) {
-   print(simpleObject.simpleStr) // 使用JSON的值就像使用类的属性一样简单
+* 现在，你可以自信的使用数据了
+```swift
+if let artistData = Artist(JSONString: mockString) {
+  print(artistData.name)
+  print(artistData.height)
 }
 ```
 
-不用担心类型问题，你为SimpleStruct当中的属性指定了类型，PPJSONSerialization会尽一切能力将值转换过来。
+### 功能
 
+#### 类型转换
+
+还记得我们将 ```height``` 在 ```Artist``` 类中定义为 ```Double``` 吗?
+
+如果JSON数据中的类型是错误的，大部分解析库都会直接丢弃这个结果，又或者抛出一个错误信息。
+
+但是 PPJSONSerialization 会尽力将错误的结果转换成 ```Double```
+
+例子
 ```swift
-func testTypeTransfer() {
-  let typeErrorJSON = "{\"simpleStr\": 1024, \"simpleInt\": \"1024\", \"simpleBool\": null, \"simpleDouble\": \"Bool Value\", \"simpleArray\": {}}"
-  if let simpleObject = SimpleStruct(JSONString: typeErrorJSON) {
-    XCTAssert(simpleObject.simpleStr == "1024", "Pass")
-    XCTAssert(simpleObject.simpleInt == 1024, "Pass")
-    XCTAssert(simpleObject.simpleBool == false, "Pass")
-    XCTAssert(simpleObject.simpleDouble == 0.0, "Pass")
-    XCTAssert(simpleObject.simpleArray.count <= 0, "Pass")
-  }
+let mockString = "{\"name\": \"Pony Cui\", \"height\": \"164.0\"}" //height is a string value
+if let artistData = Artist(JSONString: mockString) {
+  print(artistData.name)
+  print(artistData.height) // Now it convert to Double, print 164.0
 }
 ```
 
-你定义的结构类可能包含另一个结构类，又或者数组里面包含的是另一个结构类的集合，PPJSONSerialization可以轻松应对这种情况。
+类型转换可以应用在 string, double, int, bool 上
+
+#### Optional
+
+Swift 最迷人的地方在于 Optional， PPJSONSerialization 是支持这一特性的。
 
 ```swift
-// 定义一个结构类，BuildingStruct
-class BuildingStruct: PPJSONSerialization {
-    var buildNumber = ""
-    var managementRoom = RoomStruct()
-    var buildRooms = [RoomStruct()]
+class Artist: PPJSONSerialization {
+  var name: String? // We define it as a optional value
+  var height: Double = 0.0
 }
 
-// 定义另一个结构类，RoomStruct
-class RoomStruct: PPJSONSerialization {
-    var roomNumber = 0
-    var roomSize: Double = 0.0
-    
-    // 如果这个结构会被数组包含，那么改写copyWithZone并返回自身的新实例是必要的。
-    override func copyWithZone(zone: NSZone) -> AnyObject {
-        return RoomStruct()
+let mockString = "{\"height\": \"164.0\"}"
+
+if let artistData = Artist(JSONString: mockString) {
+    if let name = artistData.name {
+        print(name) // 这里的代码不会执行，因为数据中并没有name字段
+    }
+}
+```
+
+#### Null 崩溃 和 数据异常
+
+永远不用担心这两个问题， PPJSONSerialization的初始化是可能返回nil的，这就给予了你一个可能控制的机会。 同时 Null 值永远不会被赋值到实例中。
+
+#### 数组泛型
+
+Swift 数组总是要求开发者定义其内容的类型， 你不能存储其它类型在里面。 但是， JSON是可以的， 这在Objective-C时代，是一件棘手的事情。
+
+PPJSONSerialization 可以轻松地完成这件事情。
+
+例子, 你定义了一个属性 ```friends```, 它的成员都是 ```String``` 类型.
+
+```swift
+class Artist: PPJSONSerialization {
+    var name: String?
+    var height: Double = 0.0
+    var friends = [String]()
+}
+```
+
+使用方面就像之前一样，请注意，这里我故意添加了三个非法类型，但是 PPJSONSerialization 会转换它。
+
+```swift
+let mockString = "{\"friends\": [\"Jack\", \"Leros\", \"Max\", \"LGY\", 1, 2, 3]}"
+
+if let artistData = Artist(JSONString: mockString) {
+    for friend in artistData.friends {
+        print(friend)
     }
 }
 
-func testDictionaryContainsJSON() {
-  let dictionaryContainsJSON = "{\"buildNumber\": \"B\", \"managementRoom\":{\"roomNumber\":101, \"roomSize\":10.14}, \"buildRooms\":[{\"roomNumber\":632, \"roomSize\":6.6}, {\"roomNumber\":633, \"roomSize\":6.7}]}"
-  if let buildingObject = BuildingStruct(JSONString: dictionaryContainsJSON) {
-    XCTAssert(buildingObject.buildNumber == "B", "Pass")
-    XCTAssert(buildingObject.managementRoom.roomNumber == 101, "Pass")
-    XCTAssert(buildingObject.managementRoom.roomSize == 10.14, "Pass")
-    XCTAssert(buildingObject.buildRooms.count == 2, "Pass")
-    XCTAssert(buildingObject.buildRooms[0].roomNumber == 632, "Pass")
-    XCTAssert(buildingObject.buildRooms[0].roomSize == 6.6, "Pass")
-    XCTAssert(buildingObject.buildRooms[1].roomNumber == 633, "Pass")
-    XCTAssert(buildingObject.buildRooms[1].roomSize == 6.7, "Pass")
-  }
+/*
+Prints:
+Jack
+Leros
+Max
+LGY
+1
+2
+3
+*/
+```
+
+#### 字典泛型支持
+
+字典也同样支持泛型，但是我强烈推荐你使用子类型去处理字典。
+
+```swift
+class Artist: PPJSONSerialization {
+    var name: String?
+    var height: Double = 0.0
+    var friendsHeight = [String: Double]() // now we change it as dictionary
+}
+
+let mockString = "{\"friendsHeight\": {\"Jack\": 170, \"Leros\": 180, \"Max\": 168, \"LGY\": 177}}"
+
+if let artistData = Artist(JSONString: mockString) {
+    for (friend, height) in artistData.friendsHeight {
+        print("\(friend), height:\(height)")
+    }
+}
+
+/*
+Prints:
+Leros, height:180.0
+Max, height:168.0
+LGY, height:177.0
+Jack, height:170.0
+*/
+```
+
+#### 子类型
+
+一种常见的情况是，字典里面包含另一个字典，当然，你可以使用泛型去处理。但是，当你正在追求一个面向对象强迫症的妹子的时候，子类型或许是更好的选择。
+
+提示: 子类型可以应用在 Dictionary/Array/Property
+
+```swift
+class Artist: PPJSONSerialization {
+    var name: String?
+    var height: Double = 0.0
+    var friends = [ArtistFriend]()
+}
+
+// 子类型也需要继承 PPJSONSerialization
+class ArtistFriend: PPJSONSerialization {
+    var name: String?
+    var height: Double = 0.0
+}
+
+let mockString = "{\"friends\": [{\"name\": \"Jack\", \"height\": \"177.0\"}, {\"name\": \"Max\", \"height\": \"188.0\"}]}"
+
+if let artistData = Artist(JSONString: mockString) {
+    for friend in artistData.friends {
+        print("\(friend.name), height:\(friend.height)")
+    }
+}
+
+/*
+Prints:
+Optional("Jack"), height:177.0
+Optional("Max"), height:188.0
+*/
+```
+
+#### 数组JSON
+
+如果最顶级的JSON结构是数组，你就需要继承```PPJSONArraySerialization```了，然后定义一个属性```root```，指定它的容器类型。
+
+```swift
+class ArrayStruct: PPJSONArraySerialization {
+    var root = [Int]()
+}
+
+let arrayJSON = "[1,0,2,4]"
+if let arrayObject = ArrayStruct(JSONString: arrayJSON) {
+  XCTAssert(arrayObject.root.count == 4, "Pass")
+  XCTAssert(arrayObject.root[0] == 1, "Pass")
+  XCTAssert(arrayObject.root[1] == 0, "Pass")
+  XCTAssert(arrayObject.root[2] == 2, "Pass")
+  XCTAssert(arrayObject.root[3] == 4, "Pass")
 }
 ```
 
-改写mapping()方法，返回自己的map数据，这样你就可以将JSON的字段映射到Class里面的自定义字段了。
+#### 多维数组支持
+
+如果数组有两个维度以上， 按照下面的方法处理。
 
 ```swift
-// Define a Map Struct and override mapping() return, you can map the JSON key to Custom Property key
-class MapStruct: PPJSONSerialization {
+class MultipleDimensionArray: PPJSONSerialization {
+    var twoDimension = [[Int]]()
+    var threeDimension = [[[Int]]]()
+}
+
+let twoDimensionArrayJSON = "{\"twoDimension\": [[1,0,2,4], [1,0,2,4]]}"
+
+if let test = MultipleDimensionArray(JSONString: twoDimensionArrayJSON) {
+    XCTAssert(test.twoDimension[0][0] == 1, "Pass")
+    XCTAssert(test.twoDimension[0][1] == 0, "Pass")
+    XCTAssert(test.twoDimension[0][2] == 2, "Pass")
+    XCTAssert(test.twoDimension[0][3] == 4, "Pass")
+    XCTAssert(test.twoDimension[1][0] == 1, "Pass")
+    XCTAssert(test.twoDimension[1][1] == 0, "Pass")
+    XCTAssert(test.twoDimension[1][2] == 2, "Pass")
+    XCTAssert(test.twoDimension[1][3] == 4, "Pass")
+}
+
+```
+
+#### Key Mapping
+
+有时候，从网络上取回来的数据，它的键名并非和应用中的一致，有一种很方便的方法可以处理这种情况。 改写 ```mapping``` 方法，返回一个字典，包含 ```["JSON键名": "属性键名"]``` 就可以了
+
+```swift
+class Artist: PPJSONSerialization {
+    var name: String = ""
+    var height: Double = 0.0
+
     override func mapping() -> [String : String] {
-        return ["mapStr": "simpleStr"]
+        return ["xxxname": "name"]
     }
-    
-    var simpleStr = ""
 }
-func testMapping() {
-  let simpleJSON = "{\"mapStr\": \"String Value\"}"
-  if let simpleObject = MapStruct(JSONString: simpleJSON) {
-    XCTAssert(simpleObject.simpleStr == "String Value", "Pass")
-  }
+
+let mockString = "{\"xxxname\": \"Pony Cui\"}"
+
+if let artistData = Artist(JSONString: mockString) {
+    print(artistData.name)
 }
+
 ```
 
-PPJSONSerialization 支持将Class序列化成JSON，例子如下。
+#### 序列化
+
+你可以序列化方化将PPJSONSerialization类转换为JSON字符串或JSON数据。
+
 ```swift
-let simpleObject = SimpleStruct()
-simpleObject.simpleStr = "String Value"
-simpleObject.simpleBool = true
-simpleObject.simpleInt = 1024
-simpleObject.simpleDouble = 1024.01
-simpleObject.simpleArray = [1, 0, 2, 4]
-let JSONString = simpleObject.JSONString()
-let JSONData = simpleObject.JSONData()
+class Artist: PPJSONSerialization {
+    var name: String = "" // Note that, optional value is not serialize to string always!
+    var height: Double = 0.0
+}
+
+let artistData = Artist()
+artistData.name = "Pony Cui"
+artistData.height = 164.0
+let string = artistData.JSONString()
+print(string)
+
+/*
+Prints: {"name":"Pony Cui","height":164}
+*/
+
 ```
 
-PPJSONSerialization 仍然在开发中，欢迎fork和pull request。
+PPJSONSerialization 仍然在开发中，欢迎提供BUG线索或者提出使用上的疑问，我会在一小时内回复。
 
 ## 要求
 * iOS 7.0+ / Mac OS X 10.10+
-* Xcode 6.3
-* 暂时不支持 Xcode7.0 beta, Swift2.0仍然在改动中，在Swift2.0正式发布后，PPJSONSerialization再作兼容。
+* Xcode 7.0
+* Swift 2.0
 
 ## 安装
-将 ```PPJSONSerialization.swift``` 添加到你的工程里面
+Add ```PPJSONSerialization.swift``` into your project, that's enough
 
-## 协议
-MIT License 自由使用
+## 开源协议
+MIT License, Please feel free to use it.
 
 ## 感谢
-感谢 @onevcat 喵大建议加入Failable init
+* Thanks for @onevcat suggest use Failable init.
+* Thanks for @neil-wu using and reported issues.
