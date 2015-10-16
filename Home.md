@@ -57,7 +57,7 @@ if let artistData = Artist(JSONString: mockString) {
 
 类型转换可以应用在 string, double, int, bool 上
 
-#### Optional
+#### Optional （不稳定）
 
 Swift 最迷人的地方在于 Optional， PPJSONSerialization 是支持这一特性的。
 
@@ -181,6 +181,43 @@ Optional("Max"), height:188.0
 */
 ```
 
+#### PPCoding
+
+如是你希望控制类型转换的过程，只需要为指定的类实现PPCoding协议就可以了。
+
+例如，我们希望将时间戳（Int）转换为NSDate。
+
+```swift
+class CodeingStruct: PPJSONSerialization {
+    var codeingDate: NSDate = NSDate() // 定义一个属性，并将其设为 NSDate，初始化它。
+}
+
+extension NSDate: PPCoding {
+
+    func encodeAsPPObject() -> AnyObject? {
+        return timeIntervalSince1970
+    }
+
+    func decodeWithPPObject(PPObject: AnyObject) -> AnyObject? {
+        if let timestamp = PPObject as? NSTimeInterval {
+            return NSDate(timeIntervalSince1970: timestamp) // 在这里我们扩展 NSDate
+        }
+        return nil
+    }
+
+}
+
+let codingDateJSON = "{\"codeingDate\":1444885037}"
+
+if let test = CodeingStruct(JSONString: codingDateJSON) {
+    XCTAssert(test.codeingDate.description == "2015-10-15 04:57:17 +0000", "Pass")
+}
+
+```
+
+* PPCoding 同时支持序列化操作
+* 不支持序列化 Optional 值
+
 #### 数组JSON
 
 如果最顶级的JSON结构是数组，你就需要继承```PPJSONArraySerialization```了，然后定义一个属性```root```，指定它的容器类型。
@@ -268,6 +305,47 @@ Prints: {"name":"Pony Cui","height":164}
 */
 
 ```
+
+#### 命名空间支持
+
+你可能会为一些类定义一个命名空间， 这在Swift中是一个良好的习惯。
+
+这是一个例子，我将所有的 PPJSONSerialization 类都放在 DataModel 命名空间内。
+
+```swift
+class DataModel { // Struct 和 Enum 也是可以的
+
+    class Artist: PPJSONSerialization {
+        var name: String?
+        var mainSong = Song() // 使用命名空间，你必须初始化这个属性，并且不能使用Optional值。
+        var songs = [Song()] // 必须为数组添加至少一个初始化值。
+        var mapSong = [".": Song()] // 必须为字典添加至少一个初始化值，其键可以是任意String。
+    }
+
+    class Song: PPJSONSerialization {
+        var name: String?
+        var duration: Double = 0.0
+    }
+
+}
+
+let JSONString = "{\"name\": \"Pony Cui\", \"mainSong\": {\"name\":\"Love Song\", \"duration\": 168.0}, \"songs\": [{\"name\":\"Love Song\", \"duration\": 168.0}], \"mapSong\": {\"sampleKey\": {\"name\":\"Love Song\", \"duration\": 168.0}}}"
+
+if let test = DataModel.Artist(JSONString: JSONString) {
+    XCTAssert(test.name! == "Pony Cui", "Pass")
+    XCTAssert(test.mainSong.name == "Love Song", "Pass")
+    XCTAssert(test.mainSong.duration == 168.0, "Pass")
+    XCTAssert(test.songs[0].name == "Love Song", "Pass")
+    XCTAssert(test.songs[0].duration == 168.0, "Pass")
+    XCTAssert(test.mapSong["sampleKey"]?.name == "Love Song", "Pass")
+    XCTAssert(test.mapSong["sampleKey"]?.duration == 168.0, "Pass")
+}
+else {
+    XCTAssert(false, "Failed")
+}
+```
+
+* 你可以将设定多个层级的命名空间，这是完全没有问题的。
 
 PPJSONSerialization 仍然在开发中，欢迎提供BUG线索或者提出使用上的疑问，我会在一小时内回复。
 
